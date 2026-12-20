@@ -11,6 +11,9 @@ targets:
       - path: CouponRedeemer
         excludes:
           - Info.plist
+          - Assets.xcassets
+    resources:
+      - path: CouponRedeemer/Assets.xcassets
     info:
       path: CouponRedeemer/Info.plist
       properties:
