@@ -1,0 +1,52 @@
+name: Build IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          xcodebuild -project CouponRedeemer.xcodeproj -scheme CouponRedeemer -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath "$PWD/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build 2>&1 | tee build.log | grep -E "error:|BUILD" || true
+          APP="$PWD/DerivedData/Build/Products/Release-iphoneos/CouponRedeemer.app"
+          ls -la "$APP"
+          test -x "$APP/CouponRedeemer"
+
+      - name: Package IPA
+        run: |
+          set -e
+          rm -rf Payload && mkdir Payload
+          cp -R DerivedData/Build/Products/Release-iphoneos/CouponRedeemer.app Payload/
+          test -x Payload/CouponRedeemer.app/CouponRedeemer
+          zip -qry CouponRedeemer.ipa Payload
+          ls -lh CouponRedeemer.ipa
+          unzip -l CouponRedeemer.ipa | head -20
+
+      - name: Upload log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: 华住优惠券助手 build ${{ github.run_number }}
+          files: CouponRedeemer.ipa
