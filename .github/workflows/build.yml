@@ -22,7 +22,7 @@ jobs:
           xcodebuild -project CouponRedeemer.xcodeproj -scheme CouponRedeemer -configuration Release \
             -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath "$PWD/DerivedData" \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
-            build 2>&1 | tee build.log | grep -E "error:|BUILD" || true
+            build > build.log 2>&1; ec=$?; tail -100 build.log; if [ $ec -ne 0 ]; then grep -E "error:" build.log | head -50; exit $ec; fi
           APP="$PWD/DerivedData/Build/Products/Release-iphoneos/CouponRedeemer.app"
           ls -la "$APP"
           test -x "$APP/CouponRedeemer"
