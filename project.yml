@@ -18,6 +18,7 @@ targets:
       path: CouponRedeemer/Info.plist
       properties:
         CFBundleDisplayName: 优惠券助手
+        CFBundleIconName: AppIcon
         NSCameraUsageDescription: 用于扫描优惠券领取二维码。
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:
