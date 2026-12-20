@@ -13,6 +13,12 @@ targets:
           - Info.plist
     info:
       path: CouponRedeemer/Info.plist
+      properties:
+        CFBundleDisplayName: 优惠券助手
+        NSCameraUsageDescription: 用于扫描优惠券领取二维码。
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: local.minis.CouponRedeemer
