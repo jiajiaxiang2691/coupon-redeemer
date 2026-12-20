@@ -12,13 +12,29 @@ targets:
         excludes:
           - Info.plist
           - Assets.xcassets
+          - "*.png"
     resources:
       - path: CouponRedeemer/Assets.xcassets
+      - path: CouponRedeemer/AppIcon60x60@2x.png
+      - path: CouponRedeemer/AppIcon60x60@3x.png
+      - path: CouponRedeemer/AppIcon76x76@2x.png
+      - path: CouponRedeemer/AppIcon83.5x83.5@2x.png
     info:
       path: CouponRedeemer/Info.plist
       properties:
         CFBundleDisplayName: 优惠券助手
         CFBundleIconName: AppIcon
+        CFBundleIcons:
+          CFBundlePrimaryIcon:
+            CFBundleIconFiles:
+              - AppIcon60x60
+            CFBundleIconName: AppIcon
+        CFBundleIcons~ipad:
+          CFBundlePrimaryIcon:
+            CFBundleIconFiles:
+              - AppIcon76x76
+              - AppIcon83.5x83.5
+            CFBundleIconName: AppIcon
         NSCameraUsageDescription: 用于扫描优惠券领取二维码。
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:
