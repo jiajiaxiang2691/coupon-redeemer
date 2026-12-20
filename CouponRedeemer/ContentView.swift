@@ -1,11 +1,20 @@
 import SwiftUI
 import UIKit
-import PhotosUI
 import CoreImage
+
+private enum SheetRoute: String, Identifiable {
+    case scanner
+    case photoPicker
+    case login
+    case webFlow
+    case result
+
+    var id: String { rawValue }
+}
 
 struct ContentView: View {
     @EnvironmentObject private var store: CouponStore
-    @State private var photoItem: PhotosPickerItem?
+    @State private var sheetRoute: SheetRoute?
     @State private var photoMessage: String?
 
     var body: some View {
@@ -23,12 +32,14 @@ struct ContentView: View {
                         .autocorrectionDisabled()
                     HStack {
                         Button {
-                            store.isShowingScanner = true
+                            sheetRoute = .scanner
                         } label: {
                             Label("扫描二维码", systemImage: "qrcode.viewfinder")
                         }
                         Spacer()
-                        PhotosPicker(selection: $photoItem, matching: .images) {
+                        Button {
+                            sheetRoute = .photoPicker
+                        } label: {
                             Label("相册扫码", systemImage: "photo.on.rectangle")
                         }
                         if let code = store.codeFromPayload() {
@@ -51,16 +62,22 @@ struct ContentView: View {
                 Section("2. 手机号和验证码") {
                     TextField("输入华住账号手机号", text: $store.phone)
                         .keyboardType(.phonePad)
-                    TextField("短信验证码（在官方页面使用）", text: $store.smsCode)
-                        .keyboardType(.numberPad)
-                    Text("验证码不会保存，也不会发送到本应用的服务器。")
+                    HStack {
+                        TextField("短信验证码", text: $store.smsCode)
+                            .keyboardType(.numberPad)
+                        Button("获取验证码") {
+                            sheetRoute = .login
+                        }
+                        .disabled(store.phone.filter(\.isNumber).count != 11)
+                    }
+                    Text("点击“获取验证码”会打开华住官方动态密码登录页，请在官方页面点击获取短信验证码并完成登录。验证码不会发送到本应用服务器。")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
 
                 Section {
                     Button {
-                        store.isShowingWebFlow = true
+                        sheetRoute = .webFlow
                     } label: {
                         Label("打开官方领取页面", systemImage: "safari")
                     }
@@ -74,6 +91,7 @@ struct ContentView: View {
                 Section("3. 核销码") {
                     Button {
                         guard let code = store.codeFromPayload() else { return }
+                        sheetRoute = .result
                         store.showResult(code: code, payload: store.qrPayload, message: "请到店后由餐厅扫码核销。")
                     } label: {
                         Label("生成核销二维码", systemImage: "qrcode")
@@ -82,32 +100,33 @@ struct ContentView: View {
                 }
             }
             .navigationTitle("华住优惠券助手")
-            .onChange(of: photoItem) { item in
-                guard let item else { return }
-                Task {
-                    if let data = try? await item.loadTransferable(type: Data.self),
-                       let image = UIImage(data: data),
-                       let value = Self.qrValue(from: image) {
-                        store.updatePayload(value)
-                        photoMessage = "已从相册识别二维码"
-                    } else {
-                        photoMessage = "这张图里没识别到二维码，换一张试试"
+            .sheet(item: $sheetRoute, onDismiss: {
+                sheetRoute = nil
+            }) { route in
+                switch route {
+                case .login:
+                    LoginFlowView(phone: store.phone)
+                case .photoPicker:
+                    PhotoQRCodePickerView { image in
+                        if let image, let value = Self.qrValue(from: image) {
+                            store.updatePayload(value)
+                            photoMessage = "已从相册识别二维码"
+                        } else {
+                            photoMessage = "这张图里没识别到二维码，换一张试试"
+                        }
+                        sheetRoute = nil
                     }
-                    photoItem = nil
+                case .scanner:
+                    QRScannerView { value in
+                        store.updatePayload(value)
+                        sheetRoute = nil
+                    }
+                case .webFlow:
+                    OfficialWebFlowView(phone: store.phone, startPayload: store.qrPayload)
+                case .result:
+                    ResultView()
+                        .environmentObject(store)
                 }
-            }
-            .sheet(isPresented: $store.isShowingScanner) {
-                QRScannerView { value in
-                    store.updatePayload(value)
-                    store.isShowingScanner = false
-                }
-            }
-            .sheet(isPresented: $store.isShowingWebFlow) {
-                OfficialWebFlowView(phone: store.phone, startPayload: store.qrPayload)
-            }
-            .sheet(isPresented: $store.isShowingResult) {
-                ResultView()
-                    .environmentObject(store)
             }
         }
     }
@@ -115,8 +134,6 @@ struct ContentView: View {
 
 struct ResultView: View {
     @EnvironmentObject private var store: CouponStore
-    @State private var photoItem: PhotosPickerItem?
-    @State private var photoMessage: String?
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
