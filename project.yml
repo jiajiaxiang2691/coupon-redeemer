@@ -1,0 +1,25 @@
+name: CouponRedeemer
+options:
+  bundleIdPrefix: local.minis
+  deploymentTarget:
+    iOS: "16.0"
+targets:
+  CouponRedeemer:
+    type: application
+    platform: iOS
+    sources:
+      - path: CouponRedeemer
+        excludes:
+          - Info.plist
+    info:
+      path: CouponRedeemer/Info.plist
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: local.minis.CouponRedeemer
+        PRODUCT_NAME: CouponRedeemer
+        SWIFT_VERSION: "5.0"
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: ""
