@@ -13,12 +13,16 @@ targets:
           - Info.plist
           - Assets.xcassets
           - "*.png"
-    resources:
       - path: CouponRedeemer/Assets.xcassets
+        buildPhase: resources
       - path: CouponRedeemer/AppIcon60x60@2x.png
+        buildPhase: resources
       - path: CouponRedeemer/AppIcon60x60@3x.png
+        buildPhase: resources
       - path: CouponRedeemer/AppIcon76x76@2x.png
+        buildPhase: resources
       - path: CouponRedeemer/AppIcon83.5x83.5@2x.png
+        buildPhase: resources
     info:
       path: CouponRedeemer/Info.plist
       properties:
