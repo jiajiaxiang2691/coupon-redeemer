@@ -1,8 +1,12 @@
 import SwiftUI
 import UIKit
+import PhotosUI
+import CoreImage
 
 struct ContentView: View {
     @EnvironmentObject private var store: CouponStore
+    @State private var photoItem: PhotosPickerItem?
+    @State private var photoMessage: String?
 
     var body: some View {
         NavigationStack {
@@ -24,6 +28,9 @@ struct ContentView: View {
                             Label("扫描二维码", systemImage: "qrcode.viewfinder")
                         }
                         Spacer()
+                        PhotosPicker(selection: $photoItem, matching: .images) {
+                            Label("相册扫码", systemImage: "photo.on.rectangle")
+                        }
                         if let code = store.codeFromPayload() {
                             Text("已识别")
                                 .foregroundStyle(.green)
@@ -33,6 +40,11 @@ struct ContentView: View {
                             }
                             .font(.caption)
                         }
+                    }
+                    if let photoMessage {
+                        Text(photoMessage)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
                     }
                 }
 
@@ -70,6 +82,20 @@ struct ContentView: View {
                 }
             }
             .navigationTitle("华住优惠券助手")
+            .onChange(of: photoItem) { item in
+                guard let item else { return }
+                Task {
+                    if let data = try? await item.loadTransferable(type: Data.self),
+                       let image = UIImage(data: data),
+                       let value = Self.qrValue(from: image) {
+                        store.updatePayload(value)
+                        photoMessage = "已从相册识别二维码"
+                    } else {
+                        photoMessage = "这张图里没识别到二维码，换一张试试"
+                    }
+                    photoItem = nil
+                }
+            }
             .sheet(isPresented: $store.isShowingScanner) {
                 QRScannerView { value in
                     store.updatePayload(value)
@@ -89,6 +115,8 @@ struct ContentView: View {
 
 struct ResultView: View {
     @EnvironmentObject private var store: CouponStore
+    @State private var photoItem: PhotosPickerItem?
+    @State private var photoMessage: String?
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -125,5 +153,21 @@ struct ResultView: View {
                 }
             }
         }
+    }
+}
+
+
+extension ContentView {
+    static func qrValue(from image: UIImage) -> String? {
+        guard let ci = CIImage(image: image) else { return nil }
+        let detector = CIDetector(ofType: CIDetectorTypeQRCode, context: nil,
+                                  options: [CIDetectorAccuracy: CIDetectorAccuracyHigh])
+        let features = detector?.features(in: ci) ?? []
+        for f in features {
+            if let qr = f as? CIQRCodeFeature, let s = qr.messageString, !s.isEmpty {
+                return s
+            }
+        }
+        return nil
     }
 }
